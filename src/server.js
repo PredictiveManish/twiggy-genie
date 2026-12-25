@@ -436,8 +436,9 @@ export async function start() {
     const { seedIfEmpty } = await import('./seed.js');
     await seedIfEmpty();
   }
-  const server = app.listen(PORT, () => {
-    console.log(`Twiggy Genie listening on :${PORT}  build=${BUILD_ID}  agent=${llmConfigured() ? 'llm' : 'planner'}`);
+  const host = process.env.HOST || '0.0.0.0';
+  const server = app.listen(PORT, host, () => {
+    console.log(`Twiggy Genie listening on ${host}:${PORT}  build=${BUILD_ID}  agent=${llmConfigured() ? 'llm' : 'planner'}`);
   });
   const timer = setInterval(() => {
     try { tickSimulator(); } catch (err) { console.error('simulator', err.message); }

@@ -267,14 +267,21 @@ npm run eval          # 52-intent eval (40 official + 12 adversarial) over live 
 
 ## Deployment
 
-Includes `Dockerfile` (copies `data/seed/twiggy_genie_v1/` so container deploys seed exact official IDs) and `render.yaml`:
+Includes [render.yaml](render.yaml) (configured for **Render Free** — no credit card required, auto-seeds `data/seed/twiggy_genie_v1/` into `/tmp/twiggy.db` on boot) and a non-root [Dockerfile](Dockerfile):
 
 ```bash
-# Docker
+# Local Docker test
 docker build -t twiggy-genie . && docker run -p 3000:3000 twiggy-genie
 ```
 
-Set `PUBLIC_BASE_URL` on Render/Railway/Fly so the web app's internal MCP client dials your public URL, and mount a persistent volume at `DB_FILE` with `ALLOW_DEV_ENDPOINTS=0`.
+**Render Free (recommended — 100% free, no credit card, stays up through 31 Jan):**
+1. Push this repo to a **public** GitHub repository.
+2. Go to Render → **New → Web Service** (or **Blueprint** using `render.yaml`) and connect your repo.
+3. Runtime: **Node** · Plan: **Free** · Build: `npm ci` · Start: `node src/server.js` · Health Check: `/api/health`.
+4. Env vars: `NODE_VERSION=20`, `DB_FILE=/tmp/twiggy.db`, `ALLOW_DEV_ENDPOINTS=0` (and optional `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` for live Gemini/Groq/OpenRouter tool calling).
+5. Your public HTTPS URL will be `https://<service>.onrender.com` (MCP endpoint at `/mcp`, eval token at `/api/eval/token`).
+
+*(Note: Render Free sleeps after 15 min idle with a ~30–60s cold start, and resets `/tmp/twiggy.db` on restart — seeded `twiggy_genie_v1` reloads automatically on boot, and automated tests always mint fresh tokens via `/api/eval/token`.)*
 
 ---
 

@@ -1,0 +1,12 @@
+node_modules/
+.git/
+.env
+*.log
+.DS_Store
+data/*.db
+data/*.db.tmp
+data/raw/
+data/eval-baseline.*
+data/eval-report.*
+data/intents.json
+data/adversarial.json
