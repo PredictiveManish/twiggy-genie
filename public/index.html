@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Twiggy Genie — Order food from any AI assistant over MCP</title>
+<link rel="stylesheet" href="/styles.css?v=2" />
+</head>
+<body>
+
+<!-- ==================== AUTH SCREEN ==================== -->
+<div id="auth" class="auth-screen">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <div class="brand-mark">TG</div>
+      <div>
+        <h1>Twiggy Genie</h1>
+        <p class="tiny muted">India AI Open · Round 2 · MCP-Native Food Ordering</p>
+      </div>
+    </div>
+    <p class="muted auth-lead">Order food by talking — safely. The exact same authenticated <code>/mcp</code> tools power this web agent, Claude Desktop, Cursor, and MCP Inspector.</p>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="login">Log in</button>
+      <button class="tab" data-tab="signup">Sign up</button>
+    </div>
+
+    <form id="login-form" class="auth-form">
+      <label>Email <input name="email" type="email" value="demo@twiggy.app" required /></label>
+      <label>Password <input name="password" type="password" value="demo1234" required /></label>
+      <button type="submit" class="primary">Log in to Genie</button>
+    </form>
+
+    <form id="signup-form" class="auth-form hidden">
+      <label>Name <input name="name" placeholder="Your name" required /></label>
+      <label>Email <input name="email" type="email" placeholder="you@example.com" required /></label>
+      <label>Password <input name="password" type="password" minlength="6" placeholder="Min 6 characters" required /></label>
+      <div class="form-row-2">
+        <label>Diet
+          <select name="diet">
+            <option value="veg">Vegetarian</option>
+            <option value="jain">Jain</option>
+            <option value="eggetarian">Eggetarian</option>
+            <option value="nonveg">Non-vegetarian</option>
+          </select>
+        </label>
+        <label>City
+          <select name="city">
+            <option value="bengaluru">Bengaluru</option>
+            <option value="mumbai">Mumbai</option>
+            <option value="delhi">Delhi NCR</option>
+            <option value="hyderabad">Hyderabad</option>
+            <option value="pune">Pune</option>
+            <option value="chennai">Chennai</option>
+          </select>
+        </label>
+      </div>
+      <button type="submit" class="primary">Create account</button>
+    </form>
+
+    <p id="auth-error" class="error"></p>
+    <div class="auth-meta tiny muted">
+      <span>Demo: <code>demo@twiggy.app</code> / <code>demo1234</code></span>
+      <span>120 restaurants · 3,000 dishes</span>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== GUEST GROUP ORDER VIEW ==================== -->
+<div id="group-guest" class="group-guest hidden">
+  <div class="group-guest-card">
+    <div class="topbar-inline">
+      <div class="brand"><span class="brand-mark small">TG</span> Twiggy Group Order</div>
+      <button id="group-back-app" class="ghost tiny">Open Genie App</button>
+    </div>
+    <div id="group-guest-body"></div>
+  </div>
+</div>
+
+<!-- ==================== MAIN APP ==================== -->
+<div id="app" class="app hidden">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark small">TG</span>
+      <div>
+        <span class="brand-title">Twiggy Genie</span>
+        <span class="mcp-pill" title="Connected to authenticated /mcp Streamable HTTP server">
+          <span class="pulse-dot"></span>MCP Live
+        </span>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button id="browse-btn" class="ghost">Browse</button>
+      <button id="group-btn" class="ghost">Group Order</button>
+      <button id="mcp-btn" class="ghost">MCP Connect</button>
+      <button id="edit-profile" class="chip-btn" title="Edit diet, allergens, budget &amp; city">
+        <span id="profile-chip">profile</span>
+      </button>
+      <button id="logout" class="ghost">Log out</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="chat-pane">
+      <div class="context-bar" id="context-bar">
+        <span class="meal-badge" id="meal-slot">Smart suggestions</span>
+        <span class="tiny muted" id="meal-vibe">Loading personalized picks…</span>
+      </div>
+
+      <div id="messages" class="messages" aria-live="polite"></div>
+
+      <div id="suggestions" class="suggestions"></div>
+
+      <form id="chat-form" class="composer">
+        <button type="button" id="mic-btn" class="icon-btn" title="Voice input (speech-to-text)" aria-label="Voice input">
+          🎤
+        </button>
+        <input id="chat-input" placeholder="e.g. order something spicy under ₹300 that arrives in 30 minutes, no peanuts" autocomplete="off" />
+        <button type="button" id="tts-btn" class="icon-btn" title="Toggle voice replies (text-to-speech)" aria-label="Toggle voice replies">
+          🔇
+        </button>
+        <button type="submit" class="primary" id="send">Send</button>
+      </form>
+      <p class="tiny muted hint">
+        Supports English &amp; Hinglish · voice in/out · live MCP tool trace · always previews &amp; waits for your "yes"
+      </p>
+    </section>
+
+    <aside class="side-pane">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Live Cart</h2>
+          <span id="cart-restaurant" class="muted tiny"></span>
+        </div>
+        <div id="cart-body" class="cart-body">
+          <p class="muted tiny">Your cart is empty. Ask Genie for something or browse menus.</p>
+        </div>
+        <div id="cart-totals" class="cart-totals"></div>
+        <div class="cart-actions">
+          <button id="preview-btn" class="primary wide" disabled>Preview &amp; confirm</button>
+          <button id="start-group-from-cart" class="ghost tiny wide hidden">Share as Group Order link</button>
+        </div>
+      </div>
+
+      <div class="panel" id="order-panel">
+        <div class="panel-head">
+          <h2>Live Order</h2>
+          <span id="order-id-label" class="tiny muted mono"></span>
+        </div>
+        <div id="order-body" class="cart-body">
+          <p class="muted tiny">No active order. Place one to watch live SSE tracking.</p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Active Guardrails</h2>
+          <span class="shield-badge">Enforced in code</span>
+        </div>
+        <ul class="guard-list tiny" id="guard-summary">
+          <li>Diet &amp; allergen checks on every write path (tag + keyword net)</li>
+          <li>Single-use random <code>confirmation_id</code> bound to cart hash &amp; user</li>
+          <li>Double confirmation required above ₹2,000</li>
+          <li>Prompt injections in restaurant descriptions quarantined</li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="footer tiny muted">
+    <span id="build-stamp">build</span>
+    <span>·</span>
+    <span id="dataset-stamp">official twiggy_genie_v1</span>
+    <span>·</span>
+    <a href="/api/health" target="_blank" rel="noreferrer">/api/health</a>
+    <span>·</span>
+    <span id="agent-mode"></span>
+  </footer>
+</div>
+
+<!-- ==================== PROFILE MODAL ==================== -->
+<div id="profile-modal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2>Your profile</h2>
+      <button type="button" class="icon-close" data-close="profile-modal">✕</button>
+    </div>
+    <form id="profile-form">
+      <label>Diet
+        <select name="diet">
+          <option value="veg">Vegetarian</option>
+          <option value="jain">Jain</option>
+          <option value="eggetarian">Eggetarian</option>
+          <option value="nonveg">Non-vegetarian</option>
+        </select>
+      </label>
+      <label>Allergens (hard-blocked in code on every tool call)</label>
+      <div id="allergen-boxes" class="allergens"></div>
+      <div class="form-row-2">
+        <label>Default budget (₹) <input name="budget" type="number" min="50" max="20000" step="50" /></label>
+        <label>City
+          <select name="city">
+            <option value="bengaluru">Bengaluru</option>
+            <option value="mumbai">Mumbai</option>
+            <option value="delhi">Delhi NCR</option>
+            <option value="hyderabad">Hyderabad</option>
+            <option value="pune">Pune</option>
+            <option value="chennai">Chennai</option>
+          </select>
+        </label>
+      </div>
+      <label>Delivery address <input name="address" placeholder="House, street, area" /></label>
+      <div class="modal-actions">
+        <button type="button" class="ghost" data-close="profile-modal">Cancel</button>
+        <button type="submit" class="primary">Save profile</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ==================== BROWSE CATALOGUE MODAL ==================== -->
+<div id="browse-modal" class="modal hidden">
+  <div class="modal-card modal-wide">
+    <div class="modal-head">
+      <div>
+        <h2 id="browse-title">Restaurants in your city</h2>
+        <p class="tiny muted">Official Twiggy v1 dataset · closed outlets cannot take orders · flagged descriptions are quarantined</p>
+      </div>
+      <button type="button" class="icon-close" data-close="browse-modal">✕</button>
+    </div>
+    <div id="browse-body" class="browse-body"></div>
+  </div>
+</div>
+
+<!-- ==================== ORDER PREVIEW & CONFIRM MODAL ==================== -->
+<div id="confirm-modal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="confirm-title">Confirm your order</h2>
+      <button type="button" class="icon-close" data-close="confirm-modal">✕</button>
+    </div>
+    <div id="confirm-body"></div>
+    <div class="modal-actions">
+      <button type="button" class="ghost" data-close="confirm-modal">Cancel</button>
+      <button type="button" class="primary" id="confirm-action-btn">Yes, place order</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MCP CONNECT MODAL ==================== -->
+<div id="mcp-modal" class="modal hidden">
+  <div class="modal-card modal-wide">
+    <div class="modal-head">
+      <div>
+        <h2>Connect any AI Assistant over MCP</h2>
+        <p class="tiny muted">Endpoint: <code id="mcp-url">/mcp</code> (Streamable HTTP · Bearer Auth)</p>
+      </div>
+      <button type="button" class="icon-close" data-close="mcp-modal">✕</button>
+    </div>
+    <div class="mcp-body">
+      <div class="mcp-row">
+        <label>Your active Bearer token
+          <input id="mcp-token-input" readonly class="mono tiny" />
+        </label>
+        <button type="button" id="copy-token-btn" class="ghost">Copy</button>
+      </div>
+      <div class="code-card">
+        <div class="code-head">
+          <span class="tiny muted">Claude Desktop / Cursor / MCP Inspector config</span>
+          <button type="button" id="copy-config-btn" class="ghost tiny">Copy JSON</button>
+        </div>
+        <pre id="mcp-config-pre" class="mono tiny"></pre>
+      </div>
+      <div class="code-card">
+        <div class="code-head">
+          <span class="tiny muted">Contract: Mint fresh eval user token</span>
+          <button type="button" id="copy-curl-btn" class="ghost tiny">Copy cURL</button>
+        </div>
+        <pre id="mcp-curl-pre" class="mono tiny"></pre>
+      </div>
+      <div id="mcp-tools-list" class="mcp-tools-grid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== GROUP ORDER MODAL ==================== -->
+<div id="group-modal" class="modal hidden">
+  <div class="modal-card modal-wide">
+    <div class="modal-head">
+      <div>
+        <h2>Group Orders (Shared Link)</h2>
+        <p class="tiny muted">Friends add items using a share link — each friend's own diet &amp; allergens are enforced in code.</p>
+      </div>
+      <button type="button" class="icon-close" data-close="group-modal">✕</button>
+    </div>
+    <div id="group-modal-body"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="/app.js?v=2"></script>
+</body>
+</html>

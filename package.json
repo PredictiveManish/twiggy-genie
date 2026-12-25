@@ -1,0 +1,28 @@
+{
+  "name": "twiggy-genie",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Twiggy Genie - order food from any AI assistant over MCP",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node src/server.js",
+    "seed": "node src/seed.js",
+    "seed:zip": "node src/seed.js --from-zip",
+    "eval": "node src/eval.js",
+    "smoke": "node scripts/smoke.mjs",
+    "test": "node scripts/run-tests.mjs src/tests/ ./data/test.db",
+    "test:mcp": "node scripts/run-tests.mjs src/tests/mcp.test.js ./data/test.db",
+    "test:official": "node scripts/run-tests.mjs src/tests/official-dataset.test.js ./data/twiggy.db"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "bcryptjs": "^3.0.3",
+    "express": "^4.22.3",
+    "sql.js": "^1.17.0",
+    "zod": "^4.6.7"
+  }
+}
